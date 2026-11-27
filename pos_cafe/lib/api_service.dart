@@ -43,7 +43,7 @@ class ApiService {
     if (response.statusCode != 200) throw Exception('Đổi mật khẩu thất bại!');
   }
 
-  static Future<List<dynamic>> getProducts() async {
+  static Future<List> getProducts() async {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final response = await http.get(
       Uri.parse('$baseUrl/api/products?t=$timestamp'),
@@ -54,7 +54,7 @@ class ApiService {
         'Expires': '0',
       },
     );
-    if (response.statusCode == 200) return jsonDecode(response.body) as List<dynamic>;
+    if (response.statusCode == 200) return jsonDecode(response.body) as List;
     throw Exception('Failed to load products');
   }
 
@@ -84,7 +84,7 @@ class ApiService {
     if (response.statusCode != 200) throw Exception("Không thể xóa món");
   }
 
-  static Future<List<dynamic>> getInvoices() async {
+  static Future<List> getInvoices() async {
     final response = await http.get(Uri.parse('$baseUrl/api/invoices'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -93,7 +93,7 @@ class ApiService {
     throw Exception("Lỗi lấy danh sách hóa đơn");
   }
 
-  static Future> getShiftSummary() async {
+  static Future<dynamic> getShiftSummary() async {
     final response = await http.get(Uri.parse('$baseUrl/api/shift-summary'));
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -117,7 +117,7 @@ class ApiService {
     }
   }
 
-  static Future<List<dynamic>> getTables() async {
+  static Future<List> getTables() async {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final response = await http.get(
       Uri.parse('$baseUrl/api/tables?t=$timestamp'),
@@ -182,7 +182,7 @@ class ApiService {
     if (response.statusCode != 200) throw Exception('Không thể xóa bàn');
   }
 
-  static Future<void> splitAndPay(String tableId, String paymentMethod, List> itemsToPay) async {
+  static Future<void> splitAndPay(String tableId, String paymentMethod, List itemsToPay) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/invoices/split-pay'),
       headers: {"Content-Type": "application/json"},
@@ -197,7 +197,7 @@ class ApiService {
     }
   }
 
-  static Future> getRevenueReport(String filter) async {
+  static Future<dynamic> getRevenueReport(String filter) async {
     final response = await http.get(
       Uri.parse('$baseUrl/api/revenue-report?filter=$filter'),
       headers: {'Content-Type': 'application/json'},
@@ -218,7 +218,7 @@ class ApiService {
     if (response.statusCode != 200) throw Exception('Lỗi khi đổi mật khẩu nhân viên');
   }
 
-  static Future<void> updateInvoice(String tableId, List> items) async {
+  static Future<void> updateInvoice(String tableId, List items) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/invoices'),
       headers: {"Content-Type": "application/json"},
@@ -235,7 +235,7 @@ class ApiService {
     }
   }
 
-  static Future<List<dynamic>> getActiveInvoices() async {
+  static Future<List> getActiveInvoices() async {
     try {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final response = await http.post(

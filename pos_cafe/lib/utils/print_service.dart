@@ -75,7 +75,7 @@ class PrintService {
   }
 
   // 1. IN PHIẾU BẾP / PHA CHẾ
-  static Future<void> printKitchenTicket(String tableName, List> items) async {
+  static Future<void> printKitchenTicket(String tableName, List items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm - dd/MM/yyyy').format(DateTime.now());
 
@@ -127,7 +127,7 @@ class PrintService {
   }
 
   // 2. IN HÓA ĐƠN THANH TOÁN (BILL)
-  static Future<void> printCustomerReceipt(String tableName, int totalAmount, List> items) async {
+  static Future<void> printCustomerReceipt(String tableName, int totalAmount, List items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm:ss - dd/MM/yyyy').format(DateTime.now());
 
