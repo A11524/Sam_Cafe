@@ -25,7 +25,7 @@ tasks.register<Delete>("clean") {
 }
 
 subprojects {
-    afterEvaluate {
+    val configureJvm: Project.() -> Unit = {
         tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
             sourceCompatibility = JavaVersion.VERSION_17.toString()
             targetCompatibility = JavaVersion.VERSION_17.toString()
@@ -35,5 +35,10 @@ subprojects {
                 jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
             }
         }
+    }
+    if (state.executed) {
+        configureJvm()
+    } else {
+        afterEvaluate { configureJvm() }
     }
 }
