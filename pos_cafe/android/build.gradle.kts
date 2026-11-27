@@ -25,19 +25,11 @@ tasks.register<Delete>("clean") {
 }
 
 subprojects {
-    plugins.withId("com.android.library") {
-        val setJava17: Project.() -> Unit = {
-            extensions.configure<com.android.build.api.dsl.LibraryExtension> {
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
+    if (name == "sunmi_printer_plus") {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            compilerOptions {
+                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
             }
-        }
-        if (state.executed) {
-            setJava17()
-        } else {
-            afterEvaluate { setJava17() }
         }
     }
 }
