@@ -25,20 +25,19 @@ tasks.register<Delete>("clean") {
 }
 
 subprojects {
-    val configureJvm: Project.() -> Unit = {
-        tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-            sourceCompatibility = JavaVersion.VERSION_17.toString()
-            targetCompatibility = JavaVersion.VERSION_17.toString()
-        }
-        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-            compilerOptions {
-                jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    plugins.withId("com.android.library") {
+        val setJava17: Project.() -> Unit = {
+            extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                compileOptions {
+                    sourceCompatibility = JavaVersion.VERSION_17
+                    targetCompatibility = JavaVersion.VERSION_17
+                }
             }
         }
-    }
-    if (state.executed) {
-        configureJvm()
-    } else {
-        afterEvaluate { configureJvm() }
+        if (state.executed) {
+            setJava17()
+        } else {
+            afterEvaluate { setJava17() }
+        }
     }
 }
