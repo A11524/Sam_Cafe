@@ -28,3 +28,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  
+dependency_overrides:
+  jni: ^1.2.1
+  jni_flutter: ^1.1.0
