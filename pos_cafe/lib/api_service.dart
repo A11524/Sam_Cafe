@@ -11,7 +11,6 @@ class ApiService {
     socket = IO.io(
       baseUrl,
       IO.OptionBuilder()
-          // Dùng cả websocket và polling để tương thích tốt với Android 6.0 + Cloudflare + Render
           .setTransports(['websocket', 'polling'])
           .enableReconnection()
           .disableAutoConnect()

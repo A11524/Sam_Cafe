@@ -11,7 +11,6 @@ class PrintService {
   static final NumberFormat _currency = NumberFormat('#,##0', 'en_US');
   static bool _isSunmiBound = false;
 
-  /// Gọi hàm này 1 lần trong main() trước khi runApp() để kết nối sẵn máy in Sunmi T2
   static Future<void> init() async {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
@@ -27,13 +26,10 @@ class PrintService {
     }
   }
 
-  // ==========================================
-  // HÀM HỖ TRỢ IN ĐA NỀN TẢNG (SUNMI T2 + WEB)
-  // ==========================================
   static Future<void> _executeDirectPrint(pw.Document pdf, String documentName) async {
     final Uint8List pdfBytes = await pdf.save();
 
-    // 1. NẾU ĐANG CHẠY TRÊN MÁY SUNMI T2 (ANDROID): In trực tiếp ra khay giấy nhiệt 80mm
+    // 1. NẾU CHẠY TRÊN MÁY SUNMI T2 (ANDROID): In trực tiếp ra giấy nhiệt 80mm
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       if (!_isSunmiBound) {
         await init();
@@ -44,23 +40,22 @@ class PrintService {
           await SunmiPrinter.startTransactionPrint(true);
           await SunmiPrinter.setAlignment(SunmiPrintAlign.CENTER);
 
-          // Chuyển PDF tiếng Việt thành ảnh sắc nét đúng chuẩn 203 DPI của đầu in Sunmi T2
           await for (final page in Printing.raster(pdfBytes, dpi: 203)) {
             final Uint8List pngBytes = await page.toPng();
             await SunmiPrinter.printImage(pngBytes);
           }
 
           await SunmiPrinter.lineWrap(3);
-          await SunmiPrinter.cutPaper(); // Tự động cắt giấy
+          await SunmiPrinter.cut();
           await SunmiPrinter.exitTransactionPrint(true);
           return;
         } catch (e) {
-          debugPrint('Lỗi in phần cứng Sunmi, chuyển sang phương án dự phòng: $e');
+          debugPrint('Lỗi in phần cứng Sunmi, chuyển sang dự phòng: $e');
         }
       }
     }
 
-    // 2. NẾU ĐANG MỞ TRÊN TRÌNH DUYỆT WEB HOẶC ĐIỆN THOẠI THƯỜNG
+    // 2. NẾU CHẠY TRÊN TRÌNH DUYỆT WEB HOẶC ĐIỆN THOẠI THƯỜNG
     final printers = await Printing.listPrinters();
     if (printers.isNotEmpty) {
       final defaultPrinter = printers.firstWhere((p) => p.isDefault, orElse: () => printers.first);
@@ -79,9 +74,7 @@ class PrintService {
     }
   }
 
-  // ==========================================
   // 1. IN PHIẾU BẾP / PHA CHẾ
-  // ==========================================
   static Future<void> printKitchenTicket(String tableName, List> items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm - dd/MM/yyyy').format(DateTime.now());
@@ -105,7 +98,6 @@ class PrintService {
             pw.Text('Thời gian: $time', style: const pw.TextStyle(fontSize: 10)),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
             pw.SizedBox(height: 5),
-
             ...items.map((item) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 8),
               child: pw.Column(
@@ -116,14 +108,13 @@ class PrintService {
                     children: [
                       pw.Expanded(child: pw.Text('${item['name']}', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold))),
                       pw.Text('x${item['quantity']}', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-                    ]
+                    ],
                   ),
                   if (item['note'] != null && item['note'].toString().isNotEmpty)
                     pw.Text('  * Ghi chú: ${item['note']}', style: const pw.TextStyle(fontSize: 10, fontStyle: pw.FontStyle.italic)),
-                ]
-              )
+                ],
+              ),
             )),
-
             pw.SizedBox(height: 10),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
             pw.Center(child: pw.Text('--- HẾT ---', style: const pw.TextStyle(fontSize: 10))),
@@ -135,9 +126,7 @@ class PrintService {
     await _executeDirectPrint(pdf, 'Bep_$tableName');
   }
 
-  // ==========================================
   // 2. IN HÓA ĐƠN THANH TOÁN (BILL)
-  // ==========================================
   static Future<void> printCustomerReceipt(String tableName, int totalAmount, List> items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm:ss - dd/MM/yyyy').format(DateTime.now());
@@ -160,7 +149,6 @@ class PrintService {
             pw.SizedBox(height: 10),
             pw.Text('HÓA ĐƠN THANH TOÁN', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
-
             pw.Container(
               alignment: pw.Alignment.centerLeft,
               child: pw.Column(
@@ -168,11 +156,10 @@ class PrintService {
                 children: [
                   pw.Text('Bàn: $tableName', style: const pw.TextStyle(fontSize: 12)),
                   pw.Text('Ngày: $time', style: const pw.TextStyle(fontSize: 12)),
-                ]
-              )
+                ],
+              ),
             ),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
-
             ...items.map((item) => pw.Padding(
               padding: const pw.EdgeInsets.symmetric(vertical: 2),
               child: pw.Row(
@@ -180,17 +167,16 @@ class PrintService {
                 children: [
                   pw.Expanded(child: pw.Text('${item['name']} (x${item['quantity']})', style: const pw.TextStyle(fontSize: 10))),
                   pw.Text('${_currency.format(item['price'] * item['quantity'])}đ', style: const pw.TextStyle(fontSize: 10)),
-                ]
-              )
+                ],
+              ),
             )),
-
             pw.Divider(),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('TỔNG CỘNG:', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
                 pw.Text('${_currency.format(totalAmount)}đ', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-              ]
+              ],
             ),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
             pw.SizedBox(height: 10),
@@ -203,9 +189,7 @@ class PrintService {
     await _executeDirectPrint(pdf, 'Bill_$tableName');
   }
 
-  // ==========================================
   // 3. IN PHIẾU KẾT CA
-  // ==========================================
   static Future<void> printShiftReport(int invoiceCount, int totalRevenue, int startingCash, int actualCash, int difference) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm:ss - dd/MM/yyyy').format(DateTime.now());
@@ -228,20 +212,19 @@ class PrintService {
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
             pw.Text('Thời gian: $time', style: const pw.TextStyle(fontSize: 10)),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
-
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text('Tổng hóa đơn:'), pw.Text('$invoiceCount')]),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text('Doanh thu ca:'), pw.Text('${_currency.format(totalRevenue)}đ')]),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text('Tiền đầu ca:'), pw.Text('${_currency.format(startingCash)}đ')]),
             pw.Divider(),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
               pw.Text('TIỀN CẦN CÓ:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-              pw.Text('${_currency.format(expectedCash)}đ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold))
+              pw.Text('${_currency.format(expectedCash)}đ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
             ]),
             pw.SizedBox(height: 5),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text('Tiền thực tế:'), pw.Text('${_currency.format(actualCash)}đ')]),
             pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
               pw.Text('Chênh lệch:'),
-              pw.Text('${difference > 0 ? '+' : ''}${_currency.format(difference)}đ')
+              pw.Text('${difference > 0 ? '+' : ''}${_currency.format(difference)}đ'),
             ]),
             pw.SizedBox(height: 20),
             pw.Divider(borderStyle: pw.BorderStyle.dashed),
@@ -250,8 +233,8 @@ class PrintService {
               children: [
                 pw.Column(children: [pw.Text('Nhân viên'), pw.SizedBox(height: 30), pw.Text('(Ký tên)')]),
                 pw.Column(children: [pw.Text('Quản lý'), pw.SizedBox(height: 30), pw.Text('(Ký tên)')]),
-              ]
-            )
+              ],
+            ),
           ],
         );
       },
