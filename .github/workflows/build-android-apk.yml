@@ -1,0 +1,37 @@
+name: Build Android APK for Sunmi T2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'pos_cafe/**'
+
+jobs:
+  build_apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Build 32-bit APK
+        working-directory: ./pos_cafe
+        run: |
+          flutter pub get
+          flutter build apk --release --target-platform android-arm
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: samcafe-sunmi-t2-apk
+          path: pos_cafe/build/app/outputs/flutter-apk/app-release.apk
