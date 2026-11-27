@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.pos_cafe"
-    compileSdk = 34
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -14,19 +14,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    signingConfigs {
-        getByName("debug") {
-            enableV1Signing = true
-            enableV2Signing = true
-        }
-    }
-
     defaultConfig {
-    applicationId = "com.example.pos_cafe"
-    minSdk = 21
-    targetSdk = 33
-    versionCode = flutter.versionCode
-    versionName = flutter.versionName
+        applicationId = "com.example.pos_cafe"
+        minSdk = 21
+        targetSdk = 33
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
     }
 
     packaging {
