@@ -3,10 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_screen.dart';
 import 'api_service.dart';
+import 'utils/print_service.dart';
 
 void main() async {
   // Bắt buộc gọi dòng này để khởi tạo bộ nhớ
   WidgetsFlutterBinding.ensureInitialized();
+  await PrintService.init();
   
   // Mở Két sắt kiểm tra trạng thái
   final prefs = await SharedPreferences.getInstance();

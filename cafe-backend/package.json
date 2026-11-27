@@ -1,10 +1,11 @@
 {
   "name": "cafe-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Backend API for Sam Cafe POS",
+  "main": "src/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node src/index.js",
+    "build": "npm install && npx prisma generate"
   },
   "keywords": [],
   "author": "",
