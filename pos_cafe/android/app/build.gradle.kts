@@ -22,11 +22,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.pos_cafe"
-        minSdk = 23
-        targetSdk = 34
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+    applicationId = "com.example.pos_cafe"
+    minSdk = 21
+    targetSdk = 33
+    versionCode = flutter.versionCode
+    versionName = flutter.versionName
     }
 
     packaging {

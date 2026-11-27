@@ -34,8 +34,17 @@ jobs:
           flutter pub get
           flutter build apk --release --target-platform android-arm
 
+      - name: Sign APK with v1 and v2 for Android 6.0
+        run: |
+          ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BUILD_TOOLS=$(ls -d "$ANDROID_SDK/build-tools/"* | sort -V | tail -n 1)
+          keytool -genkeypair -v -keystore /tmp/samcafe.jks -keyalg RSA -keysize 2048 -validity 10000 -alias samcafe -storepass 123456 -keypass 123456 -dname "CN=SamCafe,O=SamCafe,C=VN"
+          "$BUILD_TOOLS/zipalign" -f -p 4 pos_cafe/build/app/outputs/flutter-apk/app-release.apk /tmp/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks /tmp/samcafe.jks --ks-key-alias samcafe --ks-pass pass:123456 --key-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --min-sdk-version 21 --out pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk /tmp/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 21 pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: samcafe-sunmi-t2-apk
-          path: pos_cafe/build/app/outputs/flutter-apk/app-release.apk
+          path: pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk
