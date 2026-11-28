@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.pos_cafe"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 33
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -47,6 +47,6 @@ flutter {
 
 androidComponents {
     finalizeDsl { extension ->
-        extension.defaultConfig.minSdk = 21
+        extension.defaultConfig.minSdk = 23
     }
 }
