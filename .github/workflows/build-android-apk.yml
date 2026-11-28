@@ -42,7 +42,7 @@ jobs:
           "$BUILD_TOOLS/zipalign" -f -p 4 pos_cafe/build/app/outputs/flutter-apk/app-release.apk /tmp/app-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks /tmp/samcafe.jks --ks-key-alias samcafe --ks-pass pass:123456 --key-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false --min-sdk-version 21 --out pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk /tmp/app-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 21 pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk
-          "$BUILD_TOOLS/aapt2" dump badging pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk | head -n 25
+          "$BUILD_TOOLS/aapt2" dump badging pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk | head -n 15
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
