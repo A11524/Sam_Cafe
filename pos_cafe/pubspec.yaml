@@ -32,3 +32,5 @@ flutter:
 dependency_overrides:
   jni: ^1.2.1
   jni_flutter: ^1.1.0
+  shared_preferences: 2.3.5
+  shared_preferences_android: 2.4.1
