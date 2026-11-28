@@ -44,3 +44,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+androidComponents {
+    finalizeDsl { extension ->
+        extension.defaultConfig.minSdk = 21
+    }
+}
