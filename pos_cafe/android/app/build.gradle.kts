@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.example.pos_cafe"
         minSdk = 21
-        targetSdk = 28
+        targetSdk = 33
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
