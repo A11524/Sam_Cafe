@@ -38,10 +38,11 @@ jobs:
         run: |
           ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BUILD_TOOLS=$(ls -d "$ANDROID_SDK/build-tools/"* | sort -V | tail -n 1)
-          keytool -genkeypair -v -keystore /tmp/samcafe.jks -keyalg RSA -keysize 2048 -validity 10000 -alias samcafe -storepass 123456 -keypass 123456 -dname "CN=SamCafe,O=SamCafe,C=VN"
+          keytool -genkeypair -v -keystore /tmp/samcafe.jks -keyalg RSA -sigalg SHA256withRSA -keysize 2048 -validity 10000 -alias samcafe -storepass 123456 -keypass 123456 -dname "CN=SamCafe,O=SamCafe,C=VN"
           "$BUILD_TOOLS/zipalign" -f -p 4 pos_cafe/build/app/outputs/flutter-apk/app-release.apk /tmp/app-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks /tmp/samcafe.jks --ks-key-alias samcafe --ks-pass pass:123456 --key-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --min-sdk-version 21 --out pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk /tmp/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks /tmp/samcafe.jks --ks-key-alias samcafe --ks-pass pass:123456 --key-pass pass:123456 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --v4-signing-enabled false --min-sdk-version 21 --out pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk /tmp/app-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose --min-sdk-version 21 pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk
+          "$BUILD_TOOLS/aapt2" dump badging pos_cafe/build/app/outputs/flutter-apk/samcafe-pos.apk | head -n 25
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

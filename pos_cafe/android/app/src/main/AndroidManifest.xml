@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:extractNativeLibs="true"
         android:label="pos_cafe"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+         android:extractNativeLibs="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
