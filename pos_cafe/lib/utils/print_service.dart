@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -26,10 +27,48 @@ class PrintService {
     }
   }
 
+  /// Tải font an toàn cho Android 6.0: ưu tiên font cục bộ -> Google Fonts -> font mặc định
+  static Future<pw.ThemeData> _getSafePdfTheme() async {
+    try {
+      final regData = await rootBundle.load('assets/fonts/Roboto-Regular.ttf');
+      final boldData = await rootBundle.load('assets/fonts/Roboto-Bold.ttf');
+      pw.Font? italicFont;
+      try {
+        final italicData = await rootBundle.load('assets/fonts/Roboto-Italic.ttf');
+        italicFont = pw.Font.ttf(italicData);
+      } catch (_) {
+        italicFont = pw.Font.ttf(regData);
+      }
+      return pw.ThemeData.withFont(
+        base: pw.Font.ttf(regData),
+        bold: pw.Font.ttf(boldData),
+        italic: italicFont,
+      );
+    } catch (_) {
+      try {
+        final fontRegular = await PdfGoogleFonts.robotoRegular();
+        final fontBold = await PdfGoogleFonts.robotoBold();
+        final fontItalic = await PdfGoogleFonts.robotoItalic();
+        return pw.ThemeData.withFont(
+          base: fontRegular,
+          bold: fontBold,
+          italic: fontItalic,
+        );
+      } catch (e) {
+        debugPrint('Lỗi tải font mạng trên Android 6.0, dùng font dự phòng: $e');
+        return pw.ThemeData.withFont(
+          base: pw.Font.helvetica(),
+          bold: pw.Font.helveticaBold(),
+          italic: pw.Font.helveticaOblique(),
+        );
+      }
+    }
+  }
+
   static Future<void> _executeDirectPrint(pw.Document pdf, String documentName) async {
     final Uint8List pdfBytes = await pdf.save();
 
-    // 1. NẾU CHẠY TRÊN MÁY SUNMI T2 (ANDROID): In trực tiếp ra giấy nhiệt 80mm
+    // 1. NẾU CHẠY TRÊN MÁY SUNMI (ANDROID): In trực tiếp ra giấy nhiệt 80mm
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       if (!_isSunmiBound) {
         await init();
@@ -40,7 +79,8 @@ class PrintService {
           await SunmiPrinter.startTransactionPrint(true);
           await SunmiPrinter.setAlignment(SunmiPrintAlign.CENTER);
 
-          await for (final page in Printing.raster(pdfBytes, dpi: 203)) {
+          // Giảm DPI xuống 150 để tránh tràn bộ đệm 1MB (TransactionTooLargeException) trên Android 6.0
+          await for (final page in Printing.raster(pdfBytes, dpi: 150)) {
             final Uint8List pngBytes = await page.toPng();
             await SunmiPrinter.printImage(pngBytes);
           }
@@ -56,21 +96,25 @@ class PrintService {
     }
 
     // 2. NẾU CHẠY TRÊN TRÌNH DUYỆT WEB HOẶC ĐIỆN THOẠI THƯỜNG
-    final printers = await Printing.listPrinters();
-    if (printers.isNotEmpty) {
-      final defaultPrinter = printers.firstWhere((p) => p.isDefault, orElse: () => printers.first);
-      await Printing.directPrintPdf(
-        printer: defaultPrinter,
-        onLayout: (PdfPageFormat format) async => pdfBytes,
-        format: PdfPageFormat.roll80,
-        name: documentName,
-      );
-    } else {
-      await Printing.layoutPdf(
-        onLayout: (PdfPageFormat format) async => pdfBytes,
-        format: PdfPageFormat.roll80,
-        name: documentName,
-      );
+    try {
+      final printers = await Printing.listPrinters();
+      if (printers.isNotEmpty) {
+        final defaultPrinter = printers.firstWhere((p) => p.isDefault, orElse: () => printers.first);
+        await Printing.directPrintPdf(
+          printer: defaultPrinter,
+          onLayout: (PdfPageFormat format) async => pdfBytes,
+          format: PdfPageFormat.roll80,
+          name: documentName,
+        );
+      } else {
+        await Printing.layoutPdf(
+          onLayout: (PdfPageFormat format) async => pdfBytes,
+          format: PdfPageFormat.roll80,
+          name: documentName,
+        );
+      }
+    } catch (e) {
+      debugPrint('Lỗi trình in dự phòng: $e');
     }
   }
 
@@ -78,15 +122,12 @@ class PrintService {
   static Future<void> printKitchenTicket(String tableName, List items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm - dd/MM/yyyy').format(DateTime.now());
-
-    final fontRegular = await PdfGoogleFonts.robotoRegular();
-    final fontBold = await PdfGoogleFonts.robotoBold();
-    final fontItalic = await PdfGoogleFonts.robotoItalic();
+    final pdfTheme = await _getSafePdfTheme();
 
     pdf.addPage(pw.Page(
       pageFormat: PdfPageFormat.roll80,
       margin: const pw.EdgeInsets.all(10),
-      theme: pw.ThemeData.withFont(base: fontRegular, bold: fontBold, italic: fontItalic),
+      theme: pdfTheme,
       build: (pw.Context context) {
         return pw.Column(
           mainAxisSize: pw.MainAxisSize.min,
@@ -130,15 +171,12 @@ class PrintService {
   static Future<void> printCustomerReceipt(String tableName, int totalAmount, List items) async {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm:ss - dd/MM/yyyy').format(DateTime.now());
-
-    final fontRegular = await PdfGoogleFonts.robotoRegular();
-    final fontBold = await PdfGoogleFonts.robotoBold();
-    final fontItalic = await PdfGoogleFonts.robotoItalic();
+    final pdfTheme = await _getSafePdfTheme();
 
     pdf.addPage(pw.Page(
       pageFormat: PdfPageFormat.roll80,
       margin: const pw.EdgeInsets.all(10),
-      theme: pw.ThemeData.withFont(base: fontRegular, bold: fontBold, italic: fontItalic),
+      theme: pdfTheme,
       build: (pw.Context context) {
         return pw.Column(
           mainAxisSize: pw.MainAxisSize.min,
@@ -194,14 +232,12 @@ class PrintService {
     final pdf = pw.Document();
     final String time = DateFormat('HH:mm:ss - dd/MM/yyyy').format(DateTime.now());
     final expectedCash = startingCash + totalRevenue;
-
-    final fontRegular = await PdfGoogleFonts.robotoRegular();
-    final fontBold = await PdfGoogleFonts.robotoBold();
+    final pdfTheme = await _getSafePdfTheme();
 
     pdf.addPage(pw.Page(
       pageFormat: PdfPageFormat.roll80,
       margin: const pw.EdgeInsets.all(10),
-      theme: pw.ThemeData.withFont(base: fontRegular, bold: fontBold),
+      theme: pdfTheme,
       build: (pw.Context context) {
         return pw.Column(
           mainAxisSize: pw.MainAxisSize.min,

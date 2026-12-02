@@ -1,12 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:csv/csv.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:csv/csv.dart';
+import 'package:path_provider/path_provider.dart';
 import '../api_service.dart'; // Đảm bảo đường dẫn này trỏ đúng tới file api_service.dart của bạn
-
-// Sử dụng các thư viện đa nền tảng (Loại bỏ hoàn toàn dart:html)
-import 'dart:convert';
-import 'dart:typed_data'; 
-import 'package:file_saver/file_saver.dart'; 
 
 class RevenueScreen extends StatefulWidget {
   const RevenueScreen({super.key});
@@ -88,30 +88,50 @@ class _RevenueScreenState extends State<RevenueScreen> {
       // 3. Chuyển đổi dữ liệu String thành Byte Array (Uint8List)
       Uint8List bytes = Uint8List.fromList(utf8.encode(bomCsv));
       
-      // 4. Đặt tên file (Không cần ghi đuôi .csv ở đây vì FileSaver sẽ tự thêm)
-      final fileName = "DoanhThu_${_selectedFilter}_${DateTime.now().millisecondsSinceEpoch}";
+      // 4. Đặt tên file có sẵn đuôi .csv
+      final fileName = "DoanhThu_${_selectedFilter}_${DateTime.now().millisecondsSinceEpoch}.csv";
+      String savedPath = "";
 
-      // 5. Gọi API của file_saver để lưu file đa nền tảng
-      await FileSaver.instance.saveFile(
-        name: fileName,
-        bytes: bytes,
-        fileExtension: 'csv', // <-- Đổi 'ext' thành 'fileExtension'
-        mimeType: MimeType.csv,
-      );
+      // 5. Lưu trực tiếp bằng dart:io + path_provider (không dùng file_saver / jni)
+      if (!kIsWeb && Platform.isAndroid) {
+        try {
+          final downloadDir = Directory('/storage/emulated/0/Download');
+          if (!await downloadDir.exists()) {
+            await downloadDir.create(recursive: true);
+          }
+          final file = File('${downloadDir.path}/$fileName');
+          await file.writeAsBytes(bytes);
+          savedPath = file.path;
+        } catch (_) {
+          // Dự phòng nếu thư mục Download chung bị giới hạn quyền ghi
+          final fallbackDir = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+          final file = File('${fallbackDir.path}/$fileName');
+          await file.writeAsBytes(bytes);
+          savedPath = file.path;
+        }
+      } else if (!kIsWeb) {
+        final dir = await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+        final file = File('${dir.path}/$fileName');
+        await file.writeAsBytes(bytes);
+        savedPath = file.path;
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("✅ Đã xuất và lưu file CSV thành công!"), 
-            backgroundColor: Colors.green
+          SnackBar(
+            content: Text("✅ Đã xuất file CSV thành công tại:\n$savedPath"), 
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
     } catch (e) {
-      print("Chi tiết lỗi xuất file: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Lỗi xuất file CSV!"), backgroundColor: Colors.red)
-      );
+      debugPrint("Chi tiết lỗi xuất file: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Lỗi xuất file CSV!"), backgroundColor: Colors.red)
+        );
+      }
     }
   }
 
